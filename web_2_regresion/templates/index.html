@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fertilizer Loss Prediction</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #11998e, #38ef7d);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 25px;
+            padding: 40px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+        }
+
+        .title {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .title h1 {
+            color: white;
+            font-size: 38px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .title p {
+            color: rgba(255,255,255,0.85);
+            font-size: 15px;
+        }
+
+        form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 18px;
+        }
+
+        .input-box {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-box label {
+            color: white;
+            font-size: 14px;
+            margin-bottom: 7px;
+            font-weight: 500;
+        }
+
+        .input-box input,
+        .input-box select {
+            padding: 14px;
+            border-radius: 12px;
+            border: none;
+            outline: none;
+            font-size: 14px;
+            background: rgba(255,255,255,0.9);
+            transition: 0.3s ease;
+        }
+
+        .input-box input:focus {
+            transform: scale(1.02);
+            box-shadow: 0 0 10px rgba(255,255,255,0.4);
+        }
+
+        .button-container {
+            grid-column: 1 / -1;
+            margin-top: 10px;
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 14px;
+            background: #ffffff;
+            color: #11998e;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            background: #f3f3f3;
+        }
+
+        .result {
+            margin-top: 30px;
+            background: rgba(255,255,255,0.18);
+            border-radius: 18px;
+            padding: 22px;
+            text-align: center;
+            color: white;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .result h2 {
+            font-size: 18px;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        .prediction-value {
+            font-size: 42px;
+            font-weight: 700;
+        }
+
+        .footer {
+            margin-top: 25px;
+            text-align: center;
+            color: rgba(255,255,255,0.8);
+            font-size: 13px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 25px;
+            }
+
+            .title h1 {
+                font-size: 28px;
+            }
+
+            .prediction-value {
+                font-size: 32px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <div class="title">
+        <h1>🌱 Fertilizer Loss Prediction</h1>
+        <p>Predict fertilizer loss percentage using XGBoost Regression AI Model</p>
+    </div>
+
+    <form action="/predict" method="POST">
+
+    {% set defaults = {
+        'Temperature': 28,
+        'Humidity': 75,
+        'Rainfall': 120,
+        'Soil_pH': 6.5,
+        'Soil_Organic_Carbon': 2.1,
+        'Total_Nitrogen': 85,
+        'Available_Phosphorus': 42,
+        'Available_Potassium': 110,
+        'Bulk_Density': 1.3,
+        'Wind_Speed': 12,
+        'Evapotranspiration': 5.2,
+        'Soil_Moisture_Level': 65,
+        'Application_Rate': 140,
+        'Water_Amount': 320,
+        'Growth_Stage': 2
+    } %}
+
+        {% for feature in features %}
+
+        <div class="input-box">
+            <label>{{ feature.replace('_', ' ') }}</label>
+
+            <!-- DROPDOWN UNTUK FITUR KATEGORIKAL -->
+            {% if feature == 'Crop_Type' %}
+            <select name="{{ feature }}" required>
+                <option value="Rice" {% if request.form.get(feature) == 'Rice' %}selected{% endif %}>Rice</option>
+                <option value="Corn" {% if request.form.get(feature) == 'Corn' %}selected{% endif %}>Corn</option>
+                <option value="Wheat" {% if request.form.get(feature) == 'Wheat' %}selected{% endif %}>Wheat</option>
+                <option value="Soybean" {% if request.form.get(feature) == 'Soybean' %}selected{% endif %}>Soybean</option>
+            </select>
+
+            {% elif feature == 'Soil_Type' %}
+            <select name="{{ feature }}" required>
+                <option value="Clay">Clay</option>
+                <option value="Sandy">Sandy</option>
+                <option value="Loamy">Loamy</option>
+                <option value="Silty">Silty</option>
+            </select>
+
+            {% elif feature == 'Fertilizer_Type' %}
+            <select name="{{ feature }}" required>
+                <option value="Urea">Urea</option>
+                <option value="NPK">NPK</option>
+                <option value="Organic">Organic</option>
+                <option value="Compost">Compost</option>
+            </select>
+
+            {% elif feature == 'Application_Method' %}
+            <select name="{{ feature }}" required>
+                <option value="Spraying">Spraying</option>
+                <option value="Broadcasting">Broadcasting</option>
+                <option value="Drip">Drip</option>
+            </select>
+
+            {% elif feature == 'Irrigation_Type' %}
+            <select name="{{ feature }}" required>
+                <option value="Drip">Drip</option>
+                <option value="Flood">Flood</option>
+                <option value="Sprinkler">Sprinkler</option>
+            </select>
+
+            {% elif feature == 'Coating_Type' %}
+            <select name="{{ feature }}" required>
+                <option value="Polymer">Polymer</option>
+                <option value="Sulfur">Sulfur</option>
+                <option value="None">None</option>
+            </select>
+
+            <!-- INPUT ANGKA -->
+            {% else %}
+            <input
+                type="number"
+                step="any"
+                name="{{ feature }}"
+                placeholder="Input {{ feature.replace('_', ' ') }}"
+                value="{{ request.form.get(feature, defaults.get(feature, 1)) }}"
+                required
+            >
+            {% endif %}
+
+        </div>
+
+        {% endfor %}
+
+        <div class="button-container">
+            <button type="submit">
+                Predict Fertilizer Loss
+            </button>
+        </div>
+    </form>
+
+    {% if prediction_text %}
+    <div class="result">
+        <h2>Prediction Result</h2>
+        <div class="prediction-value">
+            🌱 {{ prediction_text }}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="footer">
+        XGBoost Regression • AI Agriculture System
+        <br><br>
+        <b>Contoh Prediksi:</b><br>
+        Data Normal = 12% - 20%<br>
+        Data Sedang = 25% - 40%<br>
+        Data Buruk = 45% - 70%
+    </div>
+
+</div>
+
+</body>
+</html>
